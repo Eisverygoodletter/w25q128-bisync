@@ -1,0 +1,10 @@
+[package]
+name = "w25q128-bisync"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bisync = "0.3.0"
+bitfields = "3.0.0"
+embedded-hal = "1.0.0"
+embedded-hal-async = "1.0.0"
