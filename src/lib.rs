@@ -33,6 +33,8 @@ impl<SPI: embedded_hal_async::spi::SpiDevice> W25Q128<SPI> {
 }
 
 #[repr(u8)]
+#[derive(Debug)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum InstructionCode {
     WriteEnable = 0x06,
     VolatileSRWriteEnable = 0x50,
@@ -70,8 +72,16 @@ pub enum InstructionCode {
     ReadBlockLock = 0x3D,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum W25Q128Error<SPIERROR> {
     SpiInduced(SPIERROR),
 }
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct FlashAddress(pub [u8; 3]);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct DeviceId(pub u8);

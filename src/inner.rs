@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use crate::{
-    DeviceId, FlashAddress, InstructionCode, W25Q128, W25Q128Error, registers::{StatusRegisterOne, StatusRegisterThree, StatusRegisterTwo},
+    DeviceId, FlashAddress, InstructionCode, W25Q128, W25Q128Error,
+    registers::{StatusRegisterOne, StatusRegisterThree, StatusRegisterTwo},
 };
 
 use super::{ASYNC, SYNC, bisync, eh, only_async, only_sync};
@@ -184,40 +185,79 @@ impl<SPI: eh::spi::SpiDevice> W25Q128Driver for W25Q128<SPI> {
             .await
             .map_err(W25Q128Error::SpiInduced)
     }
-    async fn page_program(&mut self, addr: FlashAddress, data: &[u8]) -> Result<(),Self::Error> {
+    async fn page_program(&mut self, addr: FlashAddress, data: &[u8]) -> Result<(), Self::Error> {
         // TODO: Check data ref size
         self.interface
             .transaction(&mut [
-                Operation::Write(&[InstructionCode::PageProgram as u8, addr.0[0], addr.0[1], addr.0[2]]),
-                Operation::Write(data)
+                Operation::Write(&[
+                    InstructionCode::PageProgram as u8,
+                    addr.0[0],
+                    addr.0[1],
+                    addr.0[2],
+                ]),
+                Operation::Write(data),
             ])
-            .await.map_err(W25Q128Error::SpiInduced)
+            .await
+            .map_err(W25Q128Error::SpiInduced)
     }
-    async fn sector_erase_4kb(&mut self,addr: FlashAddress) -> Result<(),Self::Error> {
-        self.interface.write(&[InstructionCode::SectorErase4KB as u8, addr.0[0], addr.0[1], addr.0[2]]).await.map_err(W25Q128Error::SpiInduced)
+    async fn sector_erase_4kb(&mut self, addr: FlashAddress) -> Result<(), Self::Error> {
+        self.interface
+            .write(&[
+                InstructionCode::SectorErase4KB as u8,
+                addr.0[0],
+                addr.0[1],
+                addr.0[2],
+            ])
+            .await
+            .map_err(W25Q128Error::SpiInduced)
     }
 
-    async fn block_erase_32kb(&mut self,addr: FlashAddress) -> Result<(),Self::Error> {
-        self.interface.write(&[InstructionCode::BlockErase32KB as u8, addr.0[0], addr.0[1], addr.0[2]]).await.map_err(W25Q128Error::SpiInduced)
+    async fn block_erase_32kb(&mut self, addr: FlashAddress) -> Result<(), Self::Error> {
+        self.interface
+            .write(&[
+                InstructionCode::BlockErase32KB as u8,
+                addr.0[0],
+                addr.0[1],
+                addr.0[2],
+            ])
+            .await
+            .map_err(W25Q128Error::SpiInduced)
     }
 
-    async fn block_erase_64kb(&mut self,addr: FlashAddress) -> Result<(),Self::Error> {
-        self.interface.write(&[InstructionCode::BlockErase64KB as u8, addr.0[0], addr.0[1], addr.0[2]]).await.map_err(W25Q128Error::SpiInduced)
+    async fn block_erase_64kb(&mut self, addr: FlashAddress) -> Result<(), Self::Error> {
+        self.interface
+            .write(&[
+                InstructionCode::BlockErase64KB as u8,
+                addr.0[0],
+                addr.0[1],
+                addr.0[2],
+            ])
+            .await
+            .map_err(W25Q128Error::SpiInduced)
     }
-    async fn chip_erase(&mut self) -> Result<(),Self::Error> {
-        self.interface.write(&[InstructionCode::ChipErase as u8]).await.map_err(W25Q128Error::SpiInduced)
+    async fn chip_erase(&mut self) -> Result<(), Self::Error> {
+        self.interface
+            .write(&[InstructionCode::ChipErase as u8])
+            .await
+            .map_err(W25Q128Error::SpiInduced)
     }
-    async fn power_down(&mut self) -> Result<(),Self::Error> {
-        self.interface.write(&[InstructionCode::PowerDown as u8]).await.map_err(W25Q128Error::SpiInduced)
+    async fn power_down(&mut self) -> Result<(), Self::Error> {
+        self.interface
+            .write(&[InstructionCode::PowerDown as u8])
+            .await
+            .map_err(W25Q128Error::SpiInduced)
     }
-    async fn manufacturer_device_id(&mut self) -> Result<DeviceId,Self::Error> {
+    async fn manufacturer_device_id(&mut self) -> Result<DeviceId, Self::Error> {
         let mut manufacturer_id = [0u8];
         let mut device_id = [0u8];
-        self.interface.transaction(&mut [
-            Operation::Write(&[InstructionCode::ManufacturerDeviceID as u8, 0u8, 0u8, 0u8]),
-            Operation::Read(&mut manufacturer_id),
-            Operation::Read(&mut device_id),
-        ]).await.map_err(W25Q128Error::SpiInduced)?;
+        self.interface
+            .transaction(&mut [
+                Operation::Write(&[InstructionCode::ManufacturerDeviceID as u8, 0u8, 0u8, 0u8]),
+                Operation::Read(&mut manufacturer_id),
+                Operation::Read(&mut device_id),
+            ])
+            .await
+            .map_err(W25Q128Error::SpiInduced)?;
         Ok(DeviceId(device_id[0]))
     }
 }
