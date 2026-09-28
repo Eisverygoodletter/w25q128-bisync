@@ -1,6 +1,6 @@
 #![allow(unused_imports)]
 use crate::{
-    DeviceId, FlashAddress, InstructionCode, W25Q128, W25Q128Error,
+    DeviceId, FlashAddress, InstructionCode, W25Q128, W25Q128Error, W25Q128Wrapper,
     registers::{StatusRegisterOne, StatusRegisterThree, StatusRegisterTwo},
 };
 
@@ -50,6 +50,7 @@ pub trait W25Q128Driver {
     async fn sector_erase_4kb(&mut self, addr: FlashAddress) -> Result<(), Self::Error>;
     async fn block_erase_32kb(&mut self, addr: FlashAddress) -> Result<(), Self::Error>;
     async fn block_erase_64kb(&mut self, addr: FlashAddress) -> Result<(), Self::Error>;
+    async fn erase_chip(&mut self) -> Result<(), Self::Error>;
     async fn read_data(&mut self, addr: FlashAddress, out: &mut [u8]) -> Result<(), Self::Error>;
     async fn fast_read(&mut self, addr: FlashAddress, out: &mut [u8]) -> Result<(), Self::Error>;
     // todo
@@ -259,5 +260,74 @@ impl<SPI: eh::spi::SpiDevice> W25Q128Driver for W25Q128<SPI> {
             .await
             .map_err(W25Q128Error::SpiInduced)?;
         Ok(DeviceId(device_id[0]))
+    }
+    async fn erase_chip(&mut self) -> Result<(), Self::Error> {
+        self.interface
+            .transaction(&mut [Operation::Write(&[InstructionCode::ChipErase as u8])])
+            .await
+            .map_err(W25Q128Error::SpiInduced)
+    }
+}
+
+#[bisync]
+#[allow(async_fn_in_trait)]
+pub trait W25Q128WrapperDriver {
+    type Inner: W25Q128Driver;
+    fn inner(&mut self) -> &mut Self::Inner;
+    async fn wait_until_ready(&mut self) -> Result<(), <Self::Inner as W25Q128Driver>::Error> {
+        loop {
+            match self.inner().read_status_register_one().await {
+                Ok(status) if !status.busy() => return Ok(()),
+                _ => continue,
+            }
+        }
+    }
+    async fn enable_write(&mut self) -> Result<(), <Self::Inner as W25Q128Driver>::Error>;
+    async fn read_bytes(
+        &mut self,
+        addr: FlashAddress,
+        out: &mut [u8],
+    ) -> Result<(), <Self::Inner as W25Q128Driver>::Error> {
+        self.inner().read_data(addr, out).await
+    }
+    async fn read_bytes_fast(
+        &mut self,
+        addr: FlashAddress,
+        out: &mut [u8],
+    ) -> Result<(), <Self::Inner as W25Q128Driver>::Error> {
+        self.inner().fast_read(addr, out).await
+    }
+    async fn write_page(
+        &mut self,
+        addr: FlashAddress,
+        page_data: &[u8; 256],
+    ) -> Result<(), <Self::Inner as W25Q128Driver>::Error> {
+        assert!(addr.is_page_aligned());
+        self.enable_write().await?;
+        self.inner().page_program(addr, page_data).await?;
+        self.wait_until_ready().await
+    }
+    async fn erase_chip(&mut self) -> Result<(), <Self::Inner as W25Q128Driver>::Error> {
+        self.enable_write().await?;
+        self.inner().erase_chip().await?;
+        self.wait_until_ready().await
+    }
+}
+
+#[bisync]
+impl<SPI: eh::spi::SpiDevice> W25Q128WrapperDriver for W25Q128Wrapper<SPI> {
+    type Inner = W25Q128<SPI>;
+    fn inner(&mut self) -> &mut Self::Inner {
+        &mut self.interface
+    }
+    async fn enable_write(&mut self) -> Result<(), <Self::Inner as W25Q128Driver>::Error> {
+        let inner = self.inner();
+        inner.write_enable().await?;
+        let status = inner.read_status_register_one().await?;
+        if status.wel() {
+            Ok(())
+        } else {
+            Err(W25Q128Error::WriteEnableFailed)
+        }
     }
 }

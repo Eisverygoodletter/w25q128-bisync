@@ -1,4 +1,5 @@
 #![no_std]
+#![allow(clippy::duplicate_mod)]
 
 pub mod registers;
 #[path = "."]
@@ -17,8 +18,16 @@ pub mod asynchronous {
     pub use inner::*;
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct W25Q128<SPI> {
     interface: SPI,
+}
+
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct W25Q128Wrapper<SPI> {
+    interface: W25Q128<SPI>,
 }
 
 impl<SPI: embedded_hal::spi::SpiDevice> W25Q128<SPI> {
@@ -32,9 +41,25 @@ impl<SPI: embedded_hal_async::spi::SpiDevice> W25Q128<SPI> {
     }
 }
 
+impl<SPI: embedded_hal::spi::SpiDevice> W25Q128Wrapper<SPI> {
+    pub fn new_blocking(spi: SPI) -> Self {
+        Self {
+            interface: W25Q128::new_blocking(spi),
+        }
+    }
+}
+impl<SPI: embedded_hal_async::spi::SpiDevice> W25Q128Wrapper<SPI> {
+    pub fn new_async(spi: SPI) -> Self {
+        Self {
+            interface: W25Q128::new_async(spi),
+        }
+    }
+}
+
 #[repr(u8)]
 #[derive(Debug)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum InstructionCode {
     WriteEnable = 0x06,
     VolatileSRWriteEnable = 0x50,
@@ -74,14 +99,31 @@ pub enum InstructionCode {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum W25Q128Error<SPIERROR> {
     SpiInduced(SPIERROR),
+    WriteEnableFailed,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Copy)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FlashAddress(pub [u8; 3]);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl FlashAddress {
+    pub const fn from_bytes_offset(addr: u32) -> Self {
+        FlashAddress([(addr >> 16) as u8, (addr >> 8) as u8, addr as u8])
+    }
+    pub const fn from_page_and_offset(page_number: u32, byte_offset: u32) -> Self {
+        let address = page_number * 256 + byte_offset;
+        Self::from_bytes_offset(address)
+    }
+    pub const fn is_page_aligned(self) -> bool {
+        self.0[2] == 0
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Copy, Hash)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct DeviceId(pub u8);

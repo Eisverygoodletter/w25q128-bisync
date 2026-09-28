@@ -1,4 +1,6 @@
 #[bitfields::bitfield(u8)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct StatusRegisterOne {
     #[bits(access = ro)]
     pub busy: bool,
@@ -20,6 +22,8 @@ pub struct StatusRegisterOne {
 }
 
 #[bitfields::bitfield(u8)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct StatusRegisterTwo {
     pub srp1: bool,
     pub qe: bool,
@@ -34,6 +38,8 @@ pub struct StatusRegisterTwo {
 }
 
 #[bitfields::bitfield(u8)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct StatusRegisterThree {
     _reserved16: bool,
     _reserved17: bool,
