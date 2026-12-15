@@ -88,7 +88,6 @@ impl<SPI: eh::spi::SpiDevice> W25Q128Driver for W25Q128<SPI> {
         self.interface
             .transaction(&mut [
                 Operation::Write(&[InstructionCode::ReadStatusRegisterOne as u8]),
-                Operation::Read(&mut [0u8; 8]),
                 Operation::Read(&mut sr_bits),
             ])
             .await
@@ -101,7 +100,6 @@ impl<SPI: eh::spi::SpiDevice> W25Q128Driver for W25Q128<SPI> {
         self.interface
             .transaction(&mut [
                 Operation::Write(&[InstructionCode::ReadStatusRegisterTwo as u8]),
-                Operation::Read(&mut [0u8; 8]),
                 Operation::Read(&mut sr_bits),
             ])
             .await
@@ -114,7 +112,6 @@ impl<SPI: eh::spi::SpiDevice> W25Q128Driver for W25Q128<SPI> {
         self.interface
             .transaction(&mut [
                 Operation::Write(&[InstructionCode::ReadStatusRegisterThree as u8]),
-                Operation::Read(&mut [0u8; 8]),
                 Operation::Read(&mut sr_bits),
             ])
             .await
